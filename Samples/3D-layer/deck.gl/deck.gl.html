@@ -13,11 +13,12 @@
     <meta name="screenshot" content="screenshot.jpg" />
 
     <!-- Add references to the Azure Maps Map control JavaScript and CSS files. -->
-    <link href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css" rel="stylesheet" />
-    <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js"></script>
+    <link href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/4/atlas.min.css" rel="stylesheet" />
+    <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/4/atlas.min.js"></script>
 
     <!-- deck.gl is a WebGL-powered framework for visual exploratory data analysis of large datasets. -->
-    <script src="https://unpkg.com/deck.gl@latest/dist.min.js"></script>
+    <!-- MapLibreOverlay was added in deck.gl 9.4. It supports maplibre-gl 6. -->
+    <script src="https://unpkg.com/deck.gl@^9.4.0/dist.min.js"></script>
 
     <script>
         var map;
@@ -50,23 +51,33 @@
 
             // Wait until the map resources are ready
             map.events.add("ready", function () {
+                // Create a deck.gl overlay. With interleaved: true, deck.gl draws its layers
+                // in the map's WebGL context, so they move with the map camera.
+                // https://deck.gl/docs/api-reference/maplibre/maplibre-overlay
+                const deckOverlay = new deck.MapLibreOverlay({
+                    interleaved: true,
+                    layers: []
+                });
+                map._getMap().addControl(deckOverlay);
+
                 // Load external data
                 fetch("https://raw.githubusercontent.com/visgl/deck.gl-data/master/examples/arc/counties.json")
                     .then((response) => response.json())
                     .then(({ features }) => {
-                        // Add the layer to the map
-                        map.layers.add(
-                            new DeckGLLayer({
-                                id: "arc",
-                                data: calculateArcs(features),
-                                getSourcePosition: (d) => d.source,
-                                getTargetPosition: (d) => d.target,
-                                getSourceColor: [255, 0, 0],
-                                getTargetColor: [0, 255, 0],
-                                getWidth: 2,
-                                type: deck.ArcLayer
-                            })
-                        );
+                        // Add the deck.gl layer to the overlay
+                        deckOverlay.setProps({
+                            layers: [
+                                new deck.ArcLayer({
+                                    id: "arc",
+                                    data: calculateArcs(features),
+                                    getSourcePosition: (d) => d.source,
+                                    getTargetPosition: (d) => d.target,
+                                    getSourceColor: [255, 0, 0],
+                                    getTargetColor: [0, 255, 0],
+                                    getWidth: 2
+                                })
+                            ]
+                        });
                     });
 
                 // Add controls
@@ -114,34 +125,6 @@
 
             return arcs;
         }
-
-        // A custom implementation of WebGLLayer
-        class DeckGLLayer extends atlas.layer.WebGLLayer {
-            constructor(options) {
-                super(options.id);
-                // Create an instance of deck.gl MapboxLayer what is compatible with Azure Maps
-                // https://deck.gl/docs/api-reference/mapbox/mapbox-layer
-                this._mbLayer = new deck.MapboxLayer(options);
-
-                // Create a renderer
-                const renderer = {
-                    renderingMode: "3d",
-                    onAdd: (map, gl) => {
-                        this._mbLayer.onAdd?.(map["map"], gl);
-                    },
-                    onRemove: (map, gl) => {
-                        this._mbLayer.onRemove?.(map["map"], gl);
-                    },
-                    prerender: (gl, matrix) => {
-                        this._mbLayer.prerender?.(gl, matrix);
-                    },
-                    render: (gl, matrix) => {
-                        this._mbLayer.render(gl, matrix);
-                    }
-                };
-                this.setOptions({ renderer });
-            }
-        }
     </script>
 </head>
 <body onload="GetMap()">
@@ -149,7 +132,7 @@
 
     <fieldset style="width:calc(100% - 30px);min-width:290px;margin-top:10px;">
         <legend>Deck.gl custome WebGL layer</legend>
-        This sample creates a WebGL layer that integrates the layers from <a href="https://deck.gl/">Deck.gl</a>.
+        This sample uses the <a href="https://deck.gl/">Deck.gl</a> MapLibreOverlay to draw Deck.gl layers on the map.
         Deck.gl is a WebGL-powered framework for visual exploratory data analysis of large datasets.
         Deck.gl allows complex visualizations to be constructed by composing existing layers and makes it easy to package and share new visualizations as reusable layers.
     </fieldset>
