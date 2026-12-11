@@ -31,15 +31,6 @@
       "destination": "lib/file-saver/"
     },
     {
-      "library": "threebox-plugin@2.2.7",
-      "destination": "lib/threebox-plugin/",
-      "files": [
-        "dist/threebox.css",
-        "dist/threebox.js",
-        "dist/threebox.min.js"
-      ]
-    },
-    {
       "library": "three@0.166.1",
       "destination": "lib/three/"
     }
