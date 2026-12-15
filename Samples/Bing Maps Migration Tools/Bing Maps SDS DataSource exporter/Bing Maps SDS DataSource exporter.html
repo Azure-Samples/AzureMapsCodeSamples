@@ -916,7 +916,11 @@ async function selectSource(s) {
   $('details').innerHTML = '<p class="empty">Loading metadata…</p>';
   log(`Selected ${s.ds} / ${s.entity}${s.staging ? ' (staging)' : ''}. Loading metadata.`);
   let count = null, metaErr = '';
-  try { meta = parseMetadata(await withRetry(() => getXml(`${BASE}/${s.accessId}/${enc(s.ds)}/$metadata?key=${enc(key())}`), null, 3), s.entity); }
+  try {
+    const loadedMeta = parseMetadata(await withRetry(() => getXml(`${BASE}/${s.accessId}/${enc(s.ds)}/$metadata?key=${enc(key())}`), null, 3), s.entity);
+    if (selected !== s) return;
+    meta = loadedMeta;
+  }
   catch (e) { metaErr = e.message; log(`Metadata unavailable (${e.message}). Column types will be detected from the data.`, 'warn'); }
   try { count = (await withRetry(() => fetchPage(s, 0, 1), null, 3)).count; }
   catch (e) { log(`Couldn't get the record count: ${e.message}`, 'warn'); }
