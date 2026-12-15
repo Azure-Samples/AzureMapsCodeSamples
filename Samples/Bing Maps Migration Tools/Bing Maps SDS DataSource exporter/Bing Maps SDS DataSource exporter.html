@@ -1,0 +1,1168 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Bing Maps SDS DataSource exporter</title>
+<meta charset="utf-8" />
+<link rel="shortcut icon" href="/favicon.ico"/>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+<meta name="description" content="A tool for exporting and converting datasources from Bing Maps Spatial Data Services to GeoJSON and database import scripts." />
+<meta name="keywords" content="Microsoft maps, map, gis, Bing Maps, Spatial Data Services, SDS, Migration tool" />
+<meta name="author" content="Microsoft Azure Maps" /><meta name="version" content="1.0" />
+<meta name="screenshot" content="screenshot.jpg" />
+<style>
+/* Plain, functional tool page. Light + dark via color-scheme. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#0f1216);--panel:light-dark(#ffffff,#181c22);--ink:light-dark(#15191e,#e6e9ed);
+--mute:light-dark(#5a6470,#98a2ad);--line:light-dark(#dbe0e6,#2a3038);--acc:light-dark(#00788f,#38bdd8);
+--accink:light-dark(#ffffff,#03222a);--soft:light-dark(#e6f4f7,#10303a);--warn:light-dark(#9a5800,#f2b45c);
+--err:light-dark(#b3261e,#ff8f86);--ok:light-dark(#1a7a39,#71d494)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.masked{-webkit-text-security:disc;text-security:disc}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{background:var(--acc);color:var(--accink);padding:22px max(4vw,16px)}
+header h1{margin:0;font-size:26px;line-height:1.15}
+header p{margin:4px 0 0;opacity:.9;max-width:70ch}
+main{max-width:1180px;margin:0 auto;padding:20px max(3vw,12px) 60px;display:grid;gap:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+section h2{margin:0 0 12px;font-size:18px;display:flex;gap:10px;align-items:center}
+.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--accink);font-size:14px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input[type=text],input[type=password],input[type=number],input[type=search],select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:38px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:600;padding:8px 16px;min-height:38px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--accink);cursor:pointer}
+button.sec{background:transparent;color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chk{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--panel)}
+#srcTable tbody tr{cursor:pointer}
+#srcTable tbody tr:hover{background:var(--soft)}
+#srcTable tbody tr.sel{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
+.tag.stg{border-color:var(--warn);color:var(--warn)}
+.tag.pub{border-color:var(--ok);color:var(--ok)}
+.tbl-wrap{max-height:340px;border:1px solid var(--line);border-radius:8px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;font-size:14px;margin-bottom:12px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.fmts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+.fmt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
+.fmt input{position:absolute;opacity:0}
+.fmt b{font-size:14px}.fmt span{font-size:12px;color:var(--mute)}
+.fmt:has(input:checked){border-color:var(--acc);background:var(--soft)}
+.fmt:has(input:focus-visible){outline:2px solid var(--acc)}
+.activity{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 18px light-dark(rgba(20,30,40,.10),rgba(0,0,0,.45))}
+.bar{height:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.activity.busy .bar i{background:repeating-linear-gradient(-45deg,var(--acc) 0 10px,light-dark(#2aa3bd,#6fd6ea) 10px 20px);background-size:28px 28px;animation:stripes 1s linear infinite}
+@keyframes stripes{to{background-position:28px 0}}
+.act-head{max-width:1180px;margin:0 auto;padding:8px max(3vw,12px);display:flex;gap:14px;align-items:center}
+#actToggle{flex:none;display:flex;gap:8px;align-items:center;background:transparent;color:var(--ink);border:1px solid var(--line);padding:6px 12px;min-height:38px}
+#actToggle .chev{display:inline-block;transition:transform .2s;color:var(--acc)}
+#actToggle[aria-expanded=true] .chev{transform:rotate(180deg)}
+.badge{font-size:12px;font-weight:700;min-width:20px;padding:0 6px;border-radius:10px;background:var(--err);color:var(--panel);text-align:center}
+.badge.warn{background:var(--warn)}
+.act-text{flex:1;display:grid;gap:1px}
+#stats{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#actLast{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#actLast.warn{color:var(--warn)}#actLast.err{color:var(--err)}#actLast.ok{color:var(--ok)}
+.log-wrap{border-top:1px solid var(--line)}
+#log{max-width:1180px;margin:0 auto;height:min(34vh,300px);overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;padding:8px max(3vw,12px)}
+@media(max-width:600px){#actToggle .lbl{display:none}}
+#log div.warn{color:var(--warn)}#log div.err{color:var(--err)}#log div.ok{color:var(--ok)}
+details summary{cursor:pointer;color:var(--acc);font-weight:600;margin-top:10px}
+.empty{color:var(--mute);padding:14px;text-align:center}
+@media(max-width:600px){header h1{font-size:22px}.kv{grid-template-columns:1fr}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{display:grid;gap:2px;text-align:left;padding:14px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:400}
+.tabs button b{font-size:16px}.tabs button span{font-size:13px;color:var(--mute)}
+.tabs button[aria-selected=true]{border-color:var(--acc);box-shadow:inset 0 -4px 0 var(--acc);background:var(--soft)}
+.panel{display:grid;gap:16px}.panel[hidden]{display:none}
+.sep{display:flex;align-items:center;gap:14px;color:var(--mute);font-size:13px;font-weight:600;letter-spacing:.02em;margin:10px 0 0}
+.sep::before,.sep::after{content:"";flex:1;border-top:2px dashed var(--line)}
+#out{border-color:var(--acc);border-width:2px}
+.src{margin:0 0 12px;padding:8px 12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.src.ready{border-color:var(--ok)}
+.drop{display:grid;justify-items:center;gap:4px;padding:26px 16px;border:2px dashed var(--line);border-radius:10px;cursor:pointer;color:var(--ink);font-size:15px;text-align:center}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--soft)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.drop b{color:var(--acc)}.drop span{font-size:13px;color:var(--mute)}
+#fileInfo .kv{margin:14px 0 0}
+@media(max-width:600px){.tabs{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bing Maps Spatial Data Services DataSource exporter</h1>
+  <p>Convert an SDS or GeoJSON file you already have, or download a data source straight from Bing Maps SDS. Then save it as GeoJSON, CSV, or an import script for Azure SQL, Azure Cosmos DB or Azure Database for PostgreSQL.</p>
+</header>
+<main>
+
+<div class="tabs" role="tablist" aria-label="Where your data comes from">
+  <button type="button" role="tab" id="tab-file" aria-controls="p-file" aria-selected="true">
+    <b>Convert a file you have</b><span>SDS CSV, tab, pipe or XML, or GeoJSON</span>
+  </button>
+  <button type="button" role="tab" id="tab-bing" aria-controls="p-bing" aria-selected="false" tabindex="-1">
+    <b>Download from Bing Maps</b><span>Query a data source with your Bing Maps key</span>
+  </button>
+</div>
+
+<div class="panel" id="p-file" role="tabpanel" aria-labelledby="tab-file">
+<section>
+  <h2>
+<span class="n">1</span>Load an SDS or GeoJSON file</h2>
+  <p class="hint" style="margin-top:0">Use a file you exported from the Bing Maps Dev Center or the Dataflow API (CSV, tab, pipe or XML), or a GeoJSON file. For SDS files, the “Bing Spatial Data Services” version line and the type information in the column headers are removed automatically. For GeoJSON, point features become Latitude/Longitude columns and other shapes become a WKT Geometry column; a feature’s id becomes the EntityID key when there isn’t one already.</p>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".csv,.txt,.tab,.tsv,.pipe,.xml,.geojson,.json">
+    <b>Choose a file</b> or drop it here
+    <span id="fileName">No file loaded</span>
+  </label>
+  <div id="fileInfo"></div>
+</section>
+</div>
+
+<div class="panel" id="p-bing" role="tabpanel" aria-labelledby="tab-bing" hidden>
+<section id="s1">
+  <h2>
+<span class="n">1</span>Connect with your Bing Maps key</h2>
+  <div class="row">
+    <label style="flex:1 1 320px">Bing Maps key (any key from the account that owns the data sources)
+      <input type="text" id="key" class="masked" name="sds-query-key" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="Paste your key">
+    </label>
+    <button type="button" class="sec" id="showKey" aria-pressed="false">Show</button>
+    <button type="button" id="loadBtn">Load data sources</button>
+  </div>
+  <p class="hint">Your key is kept in this page only while it is open. It is never saved, and it is only sent to spatial.virtualearth.net over HTTPS.</p>
+</section>
+
+<section id="s2">
+  <h2>
+<span class="n">2</span>Choose a data source</h2>
+  <div class="row" style="margin-bottom:10px">
+    <label style="flex:1 1 260px">Filter
+      <input type="search" id="filter" placeholder="Data source or entity name">
+    </label>
+    <label class="chk"><input type="checkbox" id="showStaging" checked> Include staging versions</label>
+  </div>
+  <div class="scroll tbl-wrap">
+    <table id="srcTable">
+      <thead>
+<tr>
+<th></th>
+<th>Data source</th>
+<th>Entity type</th>
+<th>Version</th>
+<th>Last updated</th>
+<th>Public</th>
+<th>Access ID</th></tr></thead>
+      <tbody>
+<tr>
+<td colspan="7" class="empty">Enter your key and select “Load data sources”.</td></tr></tbody>
+    </table>
+  </div>
+  <details>
+    <summary>Enter a data source manually</summary>
+    <p class="hint">Use this if the list can't be loaded or a data source is missing its access ID. The access ID is the long hex value in the data source's query URL.</p>
+    <div class="row">
+      <label style="flex:1 1 260px">Access ID<input type="text" id="mAccess" spellcheck="false"></label>
+      <label style="flex:1 1 180px">Data source name<input type="text" id="mDs" spellcheck="false"></label>
+      <label style="flex:1 1 180px">Entity type name<input type="text" id="mEnt" spellcheck="false"></label>
+      <label class="chk"><input type="checkbox" id="mStg"> Staging</label>
+      <button type="button" class="sec" id="mUse">Use this data source</button>
+    </div>
+  </details>
+</section>
+
+<section id="s3">
+  <h2>
+<span class="n">3</span>Data source details</h2>
+  <div id="details">
+<p class="empty">Select a data source to load its metadata.</p></div>
+  <details>
+    <summary>Download settings</summary>
+    <div class="row" style="margin-top:8px">
+      <label>Records per request<input type="number" id="top" value="250" min="1" max="250" style="width:110px"></label>
+      <label>Parallel requests<input type="number" id="par" value="6" min="1" max="16" style="width:110px"></label>
+      <label>Response format
+        <select id="respFmt"><option value="json">JSON (falls back to JSONP)</option><option value="atom">ATOM (XML)</option></select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>South<input type="number" id="bS" value="-85.5" step="any" style="width:100px"></label>
+      <label>West<input type="number" id="bW" value="-180" step="any" style="width:100px"></label>
+      <label>North<input type="number" id="bN" value="85.5" step="any" style="width:100px"></label>
+      <label>East<input type="number" id="bE" value="180" step="any" style="width:100px"></label>
+    </div>
+    <p class="hint">The bounding box defaults to the whole world (latitude −85.5 to 85.5). Entities outside it aren't downloaded.</p>
+  </details>
+</section>
+</div>
+
+<div class="sep" role="separator">
+<span>Output</span></div>
+
+<section id="out">
+  <h2>
+<span class="n" id="outN">2</span>Choose an output format and save</h2>
+  <p id="outSrc" class="src">No data loaded yet.</p>
+  <div class="fmts" role="radiogroup" aria-label="Output format">
+    <label class="fmt"><input type="radio" name="fmt" value="geojson" checked><b>GeoJSON</b><span>FeatureCollection (.geojson)</span></label>
+    <label class="fmt"><input type="radio" name="fmt" value="csv"><b>CSV</b><span>Plain header, WKT for shapes (.csv)</span></label>
+    <label class="fmt"><input type="radio" name="fmt" value="azuresql"><b>Azure SQL</b><span>T-SQL script with geography (.sql)</span></label>
+    <label class="fmt"><input type="radio" name="fmt" value="cosmos"><b>Azure Cosmos DB</b><span>JSON documents with GeoJSON (.json)</span></label>
+    <label class="fmt"><input type="radio" name="fmt" value="postgres"><b>Azure PostgreSQL</b><span>PostGIS SQL script (.sql)</span></label>
+  </div>
+  <p class="hint" id="fmtHint"></p>
+  <div class="row" style="margin-top:10px" id="tblRow">
+    <label>Table name<input type="text" id="tbl" spellcheck="false" placeholder="Entity type name"></label>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button type="button" id="goBtn" disabled>Save file</button>
+    <button type="button" class="sec" id="cancelBtn" disabled hidden>Cancel</button>
+    <button type="button" class="sec" id="saveBtn" disabled hidden>Save again in this format</button>
+  </div>
+</section>
+
+</main>
+
+<aside class="activity" id="activity" aria-label="Activity">
+  <div class="bar" aria-hidden="true">
+<i id="barFill"></i></div>
+  <div class="act-head">
+    <button type="button" id="actToggle" aria-expanded="false" aria-controls="logWrap">
+      <span class="chev" aria-hidden="true">▲</span><span class="lbl">Activity log</span><span id="actBadge" class="badge" hidden></span>
+    </button>
+    <div class="act-text">
+      <div id="stats" role="status" aria-live="polite">Idle.</div>
+      <div id="actLast"></div>
+    </div>
+  </div>
+  <div class="log-wrap" id="logWrap" hidden>
+<div id="log" aria-label="Activity log"></div></div>
+</aside>
+
+<script>
+/*CORE-START*/
+const Core = (() => {
+  const TYPES = {
+    'edm.string':'Edm.String','edm.int32':'Edm.Int32','edm.int64':'Edm.Int64','edm.int16':'Edm.Int32','edm.double':'Edm.Double',
+    'edm.single':'Edm.Double','edm.decimal':'Edm.Double','edm.boolean':'Edm.Boolean','edm.datetime':'Edm.DateTime',
+    'edm.datetimeoffset':'Edm.DateTime','edm.geography':'Edm.Geography'
+  };
+  const normType = t => TYPES[String(t || '').toLowerCase()] || (/^edm\.geography/i.test(t) ? 'Edm.Geography' : (t ? 'Edm.String' : ''));
+  const WKT_RE = /^\s*(SRID=\d+;\s*)?(POINT|LINESTRING|POLYGON|MULTIPOINT|MULTILINESTRING|MULTIPOLYGON|GEOMETRYCOLLECTION)\b/i;
+
+  /* ---- SDS CSV header cleanup: "Name(Edm.String,primaryKey)" -> Name ---- */
+  function cleanHeader(h) {
+    const raw = String(h).replace(/^\uFEFF/, '').trim();
+    const inner = (raw.match(/\(([^)]*)\)/g) || []).join(',');
+    const name = raw.replace(/\([^)]*\)/g, '').replace(/[\[\]()"]/g, '').trim();
+    const t = /Edm\.\w+/i.exec(inner);
+    return { name, type: t ? normType(t[0]) : '', key: /primary\s*key/i.test(inner) };
+  }
+
+  /* ---- RFC 4180-style delimited parser ---- */
+  function parseDelimited(text, d) {
+    const rows = []; let row = [], f = '', q = false, i = 0; const n = text.length;
+    while (i < n) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
+        f += c; i++; continue;
+      }
+      if (c === '"' && f === '') { q = true; i++; continue; }
+      if (c === d) { row.push(f); f = ''; i++; continue; }
+      if (c === '\r') { i++; continue; }
+      if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; i++; continue; }
+      f += c; i++;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(r => !(r.length === 1 && r[0].trim() === ''));
+  }
+
+  /* Header cells may contain the delimiter inside brackets, e.g. EntityID(Edm.String,primaryKey) */
+  function splitHeader(line, d) {
+    const out = []; let f = '', depth = 0, q = false;
+    for (const c of line) {
+      if (c === '"') { q = !q; continue; }
+      if (!q && (c === '(' || c === '[')) depth++;
+      if (!q && (c === ')' || c === ']')) depth = Math.max(0, depth - 1);
+      if (c === d && !q && depth === 0) { out.push(f); f = ''; continue; }
+      f += c;
+    }
+    out.push(f); return out;
+  }
+
+  function parseSdsDelimited(text) {
+    text = text.replace(/^\uFEFF/, '');
+    let entity = '', version = '';
+    const nl = text.indexOf('\n');
+    const first = (nl < 0 ? text : text.slice(0, nl)).replace(/\r$/, '');
+    if (/^\s*"?Bing Spatial Data Services/i.test(first)) {
+      const parts = first.split(/[,\t|]/).map(s => s.replace(/"/g, '').trim());
+      version = parts[1] || ''; entity = parts[2] || '';
+      text = nl < 0 ? '' : text.slice(nl + 1);
+    }
+    const hn = text.indexOf('\n');
+    const hdr = (hn < 0 ? text : text.slice(0, hn)).replace(/\r$/, '');
+    const d = ['\t', '|', ','].map(x => [x, splitHeader(hdr, x).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const rows = parseDelimited(hn < 0 ? '' : text.slice(hn + 1), d);
+    const heads = splitHeader(hdr, d).map(cleanHeader);
+    const fields = heads.map(h => ({ name: h.name, type: h.type, key: h.key }));
+    const records = rows.map(r => { const o = {}; heads.forEach((h, i) => { o[h.name] = r[i] ?? ''; }); return o; });
+    return { entity, version, delimiter: d, fields, records };
+  }
+
+  /* ---- SDS Dataflow XML (schema + rows) ---- */
+  const XS = { string:'Edm.String', double:'Edm.Double', float:'Edm.Double', decimal:'Edm.Double', int:'Edm.Int32', short:'Edm.Int32',
+    integer:'Edm.Int64', long:'Edm.Int64', boolean:'Edm.Boolean', datetime:'Edm.DateTime', date:'Edm.DateTime' };
+  function parseSdsXml(text, DOMParserImpl) {
+    const doc = new (DOMParserImpl || DOMParser)().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('The XML file could not be parsed.');
+    const root = doc.documentElement;
+    const kids = (el, n) => [...el.childNodes].filter(c => c.nodeType === 1 && (!n || c.localName === n));
+    const all = [...root.getElementsByTagNameNS('*', 'element')];
+    const entEl = all.find(e => kids(e, 'complexType').some(ct => kids(ct, 'sequence').length));
+    if (!entEl) throw new Error('No schema found in the XML file.');
+    const entity = entEl.getAttribute('name');
+    const seq = kids(kids(entEl, 'complexType')[0], 'sequence')[0];
+    const keyNames = [...root.getElementsByTagNameNS('*', 'key'), ...root.getElementsByTagNameNS('*', 'unique')]
+      .flatMap(k => [...k.getElementsByTagNameNS('*', 'field')].map(f => (f.getAttribute('xpath') || '').replace(/^.*[\/@]/, '')));
+    const fields = kids(seq, 'element').map(el => {
+      let t = el.getAttribute('type') || '';
+      if (!t) { const r = el.getElementsByTagNameNS('*', 'restriction')[0]; t = r ? r.getAttribute('base') : ''; }
+      t = t.replace(/^.*:/, '').toLowerCase();
+      const ml = el.getElementsByTagNameNS('*', 'maxLength')[0];
+      return { name: el.getAttribute('name'), type: XS[t] || '', key: keyNames.includes(el.getAttribute('name')), maxLength: ml ? +ml.getAttribute('value') : undefined };
+    });
+    const records = kids(root, entity).map(r => {
+      const o = {}; for (const c of kids(r)) o[c.localName] = c.textContent; return o;
+    });
+    return { dataSource: root.localName, entity, fields, records };
+  }
+
+  /* ---- Value normalisation ---- */
+  function normValue(v, type) {
+    if (v === undefined || v === null) return null;
+    if (typeof v === 'string' && v === '' ) return null;
+    switch (type) {
+      case 'Edm.Double': case 'Edm.Int32': case 'Edm.Int64': { const x = typeof v === 'number' ? v : Number(String(v).trim()); return Number.isFinite(x) ? x : null; }
+      case 'Edm.Boolean': return typeof v === 'boolean' ? v : /^(true|1|yes)$/i.test(String(v).trim());
+      case 'Edm.DateTime': {
+        const s = String(v); const m = /\/Date\((-?\d+)/.exec(s);
+        if (m) return new Date(+m[1]).toISOString();
+        const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s + (/T|\d:\d/.test(s) ? 'Z' : ''));
+        return isNaN(d) ? s : d.toISOString();
+      }
+      case 'Edm.Geography':
+        if (typeof v === 'object') return v.WellKnownText || v.wkt || v.Geography?.WellKnownText || JSON.stringify(v);
+        return String(v).trim();
+      default: return typeof v === 'object' ? JSON.stringify(v) : String(v);
+    }
+  }
+  function inferType(values) {
+    let seen = 0, num = 0, int = 0, bool = 0, wkt = 0, date = 0;
+    for (const v of values) {
+      if (v === null || v === undefined || v === '') continue; seen++;
+      if (typeof v === 'number') { num++; if (Number.isInteger(v)) int++; continue; }
+      if (typeof v === 'boolean') { bool++; continue; }
+      const s = String(v).trim();
+      if (/^\/Date\(-?\d+/.test(s)) { date++; continue; }
+      if (/^(true|false)$/i.test(s)) { bool++; continue; }
+      if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s)) { num++; if (/^[-+]?\d+$/.test(s)) int++; continue; }
+      if (WKT_RE.test(s)) { wkt++; continue; }
+      if (seen > 2000) break;
+    }
+    if (!seen) return 'Edm.String';
+    if (date === seen) return 'Edm.DateTime';
+    if (bool === seen) return 'Edm.Boolean';
+    if (num === seen) return 'Edm.Double';
+    if (wkt === seen) return 'Edm.Geography';
+    return 'Edm.String';
+  }
+
+  /* Build the normalised dataset used by every converter. */
+  function buildDataset({ dataSource, entity, fields, records, typeHints }) {
+    fields = (fields || []).map(f => ({ ...f }));
+    const known = new Set(fields.map(f => f.name));
+    for (const r of records) for (const k in r) if (!known.has(k) && !k.startsWith('__')) { known.add(k); fields.push({ name: k, type: '' }); }
+    for (const f of fields) {
+      if (!f.type && typeHints && typeHints[f.name]) f.type = normType(typeHints[f.name]);
+      if (!f.type) f.type = /^entityid$/i.test(f.name) ? 'Edm.String' : inferType(records.slice(0, 5000).map(r => r[f.name]));
+      f.type = normType(f.type);
+    }
+    if (!fields.some(f => f.key)) { const id = fields.find(f => /^entityid$/i.test(f.name)); if (id) id.key = true; }
+    const rows = records.map(r => { const o = {}; for (const f of fields) o[f.name] = normValue(r[f.name], f.type); return o; });
+    return { dataSource, entity, fields, rows };
+  }
+
+  /* ---- WKT -> GeoJSON ---- */
+  function wktToGeo(str) {
+    const s = String(str).replace(/^\s*SRID=\d+;\s*/i, ''); let i = 0;
+    const NUM = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/y, WORD = /[A-Za-z]+/y;
+    const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+    const peek = () => { ws(); return s[i]; };
+    const word = () => { ws(); WORD.lastIndex = i; const m = WORD.exec(s); if (!m) return ''; i = WORD.lastIndex; return m[0].toUpperCase(); };
+    const expect = c => { ws(); if (s[i] !== c) throw new Error(`Invalid WKT near position ${i}`); i++; };
+    const num = () => { ws(); NUM.lastIndex = i; const m = NUM.exec(s); if (!m) throw new Error(`Invalid WKT number near position ${i}`); i = NUM.lastIndex; return +m[0]; };
+    const coord = () => { const c = [num(), num()]; while (/[-+.\d]/.test(peek() || '')) num(); return c; };
+    const list = fn => { expect('('); const a = [fn()]; while (peek() === ',') { i++; a.push(fn()); } expect(')'); return a; };
+    const isEmpty = () => { const save = i; if (word() === 'EMPTY') return true; i = save; return false; };
+    const mpPoint = () => { if (peek() === '(') { expect('('); const c = coord(); expect(')'); return c; } return coord(); };
+    const geom = () => {
+      const t = word();
+      let save = i, mod = word(); if (!['Z', 'M', 'ZM'].includes(mod)) i = save;
+      if (isEmpty()) return { type: GJ[t], coordinates: [] , empty: true };
+      switch (t) {
+        case 'POINT': { expect('('); const c = coord(); expect(')'); return { type: 'Point', coordinates: c }; }
+        case 'LINESTRING': return { type: 'LineString', coordinates: list(coord) };
+        case 'POLYGON': return { type: 'Polygon', coordinates: list(() => list(coord)) };
+        case 'MULTIPOINT': return { type: 'MultiPoint', coordinates: list(mpPoint) };
+        case 'MULTILINESTRING': return { type: 'MultiLineString', coordinates: list(() => list(coord)) };
+        case 'MULTIPOLYGON': return { type: 'MultiPolygon', coordinates: list(() => list(() => list(coord))) };
+        case 'GEOMETRYCOLLECTION': return { type: 'GeometryCollection', geometries: list(geom).filter(g => !g.empty) };
+        default: throw new Error('Unsupported WKT type: ' + t);
+      }
+    };
+    const GJ = { POINT:'Point', LINESTRING:'LineString', POLYGON:'Polygon', MULTIPOINT:'MultiPoint', MULTILINESTRING:'MultiLineString', MULTIPOLYGON:'MultiPolygon', GEOMETRYCOLLECTION:'GeometryCollection' };
+    const g = geom();
+    if (g.empty) return null;
+    return rewind(g);
+  }
+  /* RFC 7946: exterior rings counter-clockwise, holes clockwise (also what Cosmos DB expects). */
+  function ringArea(r) { let a = 0; for (let k = 0; k < r.length - 1; k++) a += r[k][0] * r[k + 1][1] - r[k + 1][0] * r[k][1]; return a; }
+  function rewindPoly(p) { return p.map((r, k) => { const a = ringArea(r); return (k === 0 ? a < 0 : a > 0) ? r.slice().reverse() : r; }); }
+  function rewind(g) {
+    if (g.type === 'Polygon') g.coordinates = rewindPoly(g.coordinates);
+    else if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.map(rewindPoly);
+    else if (g.type === 'GeometryCollection') g.geometries = g.geometries.map(rewind);
+    return g;
+  }
+
+  /* ---- Helpers shared by converters ---- */
+  const isNum = t => t === 'Edm.Double' || t === 'Edm.Int32' || t === 'Edm.Int64';
+  function shape(ds) {
+    const lat = ds.fields.find(f => /^latitude$/i.test(f.name) && isNum(f.type));
+    const lon = ds.fields.find(f => /^longitude$/i.test(f.name) && isNum(f.type));
+    const geos = ds.fields.filter(f => f.type === 'Edm.Geography');
+    const key = ds.fields.find(f => f.key);
+    return { lat, lon, geos, key };
+  }
+  function safeGeo(wkt, warn) { if (!wkt) return null; try { return wktToGeo(wkt); } catch (e) { warn && warn(e.message); return null; } }
+  function uniqueName(base, taken) { let n = base, k = 2; const low = new Set([...taken].map(t => t.toLowerCase())); while (low.has(n.toLowerCase())) n = base + k++; return n; }
+
+  /* ---- CSV ---- */
+  function toCSV(ds) {
+    const cell = v => { if (v === null || v === undefined) return ''; const s = typeof v === 'boolean' ? String(v) : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const out = [ds.fields.map(f => cell(f.name)).join(',')];
+    for (const r of ds.rows) out.push(ds.fields.map(f => cell(r[f.name])).join(','));
+    return out.join('\r\n') + '\r\n';
+  }
+
+  /* ---- GeoJSON ---- */
+  function toGeoJSON(ds, warn) {
+    const { lat, lon, geos, key } = shape(ds);
+    const geoField = geos[0];
+    const features = ds.rows.map(r => {
+      let geometry = geoField ? safeGeo(r[geoField.name], warn) : null;
+      if (!geometry && lat && lon && r[lat.name] !== null && r[lon.name] !== null) geometry = { type: 'Point', coordinates: [r[lon.name], r[lat.name]] };
+      const properties = {};
+      for (const f of ds.fields) if (f !== geoField) properties[f.name] = r[f.name];
+      const ft = { type: 'Feature' };
+      if (key && r[key.name] !== null) ft.id = r[key.name];
+      ft.geometry = geometry; ft.properties = properties; return ft;
+    });
+    return '{"type":"FeatureCollection","name":' + JSON.stringify(ds.entity) + ',"features":[\n' + features.map(f => JSON.stringify(f)).join(',\n') + '\n]}\n';
+  }
+
+  /* ---- Cosmos DB documents ---- */
+  function toCosmos(ds, warn) {
+    const { lat, lon, geos, key } = shape(ds);
+    const names = new Set(ds.fields.map(f => f.name));
+    const locName = uniqueName('location', names);
+    const typeName = uniqueName('entityType', new Set([...names, locName]));
+    const docs = ds.rows.map((r, idx) => {
+      const d = {};
+      d.id = key && r[key.name] !== null ? String(r[key.name]).replace(/[\/\\?#]/g, '_') : String(idx + 1);
+      d[typeName] = ds.entity;
+      for (const f of ds.fields) {
+        if (f.name === 'id') continue;
+        d[f.name] = f.type === 'Edm.Geography' ? safeGeo(r[f.name], warn) : r[f.name];
+      }
+      if (lat && lon && r[lat.name] !== null && r[lon.name] !== null) d[locName] = { type: 'Point', coordinates: [r[lon.name], r[lat.name]] };
+      return d;
+    });
+    return '[\n' + docs.map(d => JSON.stringify(d)).join(',\n') + '\n]\n';
+  }
+
+  /* ---- Azure SQL (T-SQL) ---- */
+  const qs = n => '[' + String(n).replace(/]/g, ']]') + ']';
+  const sqlStr = s => "N'" + String(s).replace(/'/g, "''") + "'";
+  function maxLen(ds, name) { let m = 0; for (const r of ds.rows) { const v = r[name]; if (v !== null && v !== undefined) m = Math.max(m, String(v).length); } return m; }
+  function toAzureSql(ds, opt = {}) {
+    const schema = opt.schema || 'dbo', table = opt.table || ds.entity, T = qs(schema) + '.' + qs(table);
+    const { lat, lon, geos, key } = shape(ds);
+    const names = new Set(ds.fields.map(f => f.name));
+    const wktCol = {}; for (const g of geos) { wktCol[g.name] = uniqueName(g.name + '_WKT', names); names.add(wktCol[g.name]); }
+    const locCol = lat && lon ? uniqueName('Location', names) : null;
+    const colDef = f => {
+      if (f.type === 'Edm.Geography') return `  ${qs(wktCol[f.name])} NVARCHAR(MAX) NULL,\n  ${qs(f.name)} GEOGRAPHY NULL`;
+      let t;
+      switch (f.type) {
+        case 'Edm.Int32': t = 'INT'; break; case 'Edm.Int64': t = 'BIGINT'; break; case 'Edm.Double': t = 'FLOAT'; break;
+        case 'Edm.Boolean': t = 'BIT'; break; case 'Edm.DateTime': t = 'DATETIME2'; break;
+        default: {
+          const obs = maxLen(ds, f.name);
+          if (f.key) t = `NVARCHAR(${Math.min(450, Math.max(obs, f.maxLength && f.maxLength <= 450 ? f.maxLength : 0, 50))})`;
+          else { const want = f.maxLength && f.maxLength <= 4000 ? Math.max(f.maxLength, obs) : (obs <= 4000 ? [50, 100, 255, 500, 1000, 2000, 4000].find(x => x >= obs) : 0); t = want && want <= 4000 ? `NVARCHAR(${want})` : 'NVARCHAR(MAX)'; }
+        }
+      }
+      return `  ${qs(f.name)} ${t} ${f.key || f.nullable === false ? 'NOT NULL' : 'NULL'}`;
+    };
+    const lit = (v, f) => {
+      if (v === null || v === undefined) return 'NULL';
+      switch (f.type) {
+        case 'Edm.Int32': case 'Edm.Int64': case 'Edm.Double': return String(v);
+        case 'Edm.Boolean': return v ? '1' : '0';
+        case 'Edm.DateTime': return "'" + String(v).replace(/Z$/, '').replace(/'/g, "''") + "'";
+        default: return sqlStr(v);
+      }
+    };
+    const insCols = ds.fields.map(f => f.type === 'Edm.Geography' ? wktCol[f.name] : f.name);
+    const out = [];
+    out.push(`-- Bing Maps Spatial Data Services export: ${ds.dataSource}.${ds.entity}`);
+    out.push(`-- Records: ${ds.rows.length}. Generated ${new Date().toISOString()}.`);
+    out.push(`-- Run in Azure SQL Database / SQL Server 2016+ (SSMS, Azure Data Studio or sqlcmd).`, '', 'SET NOCOUNT ON;', 'GO', '');
+    out.push(`-- DROP TABLE IF EXISTS ${T};`, `CREATE TABLE ${T} (`);
+    const defs = ds.fields.map(colDef);
+    if (locCol) defs.push(`  ${qs(locCol)} GEOGRAPHY NULL`);
+    if (key) defs.push(`  CONSTRAINT ${qs('PK_' + table)} PRIMARY KEY CLUSTERED (${qs(key.name)})`);
+    out.push(defs.join(',\n'), ');', 'GO', '');
+    for (let k = 0; k < ds.rows.length; k += 1000) {
+      out.push(`INSERT INTO ${T} (${insCols.map(qs).join(', ')}) VALUES`);
+      out.push(ds.rows.slice(k, k + 1000).map(r => '(' + ds.fields.map(f => lit(r[f.name], f)).join(', ') + ')').join(',\n') + ';');
+      out.push('GO');
+    }
+    out.push('');
+    if (locCol) {
+      out.push(`-- Point location from Latitude/Longitude`);
+      out.push(`UPDATE ${T} SET ${qs(locCol)} = geography::Point(${qs(lat.name)}, ${qs(lon.name)}, 4326) WHERE ${qs(lat.name)} BETWEEN -90 AND 90 AND ${qs(lon.name)} BETWEEN -180 AND 180;`, 'GO');
+    }
+    for (const g of geos) {
+      out.push(`-- ${g.name}: build geography from WKT, fixing ring orientation where needed`);
+      out.push(`UPDATE t SET ${qs(g.name)} = CASE WHEN x.g.EnvelopeAngle() > 90 THEN x.g.ReorientObject() ELSE x.g END`);
+      out.push(`FROM ${T} t CROSS APPLY (SELECT geography::STGeomFromText(t.${qs(wktCol[g.name])}, 4326).MakeValid() AS g) x WHERE t.${qs(wktCol[g.name])} IS NOT NULL;`, 'GO');
+      out.push(`ALTER TABLE ${T} DROP COLUMN ${qs(wktCol[g.name])};`, 'GO');
+    }
+    if (key) for (const c of [locCol, ...geos.map(g => g.name)].filter(Boolean))
+      out.push(`CREATE SPATIAL INDEX ${qs('SIX_' + table + '_' + c)} ON ${T} (${qs(c)});`, 'GO');
+    return out.join('\n') + '\n';
+  }
+
+  /* ---- Azure Database for PostgreSQL (PostGIS) ---- */
+  const qp = n => '"' + String(n).replace(/"/g, '""') + '"';
+  const pgStr = s => "'" + String(s).replace(/'/g, "''") + "'";
+  function toPostgres(ds, opt = {}) {
+    const schema = opt.schema || 'public', table = opt.table || ds.entity, T = qp(schema) + '.' + qp(table);
+    const { lat, lon, geos, key } = shape(ds);
+    const locCol = lat && lon ? uniqueName('location', new Set(ds.fields.map(f => f.name))) : null;
+    const typ = f => ({ 'Edm.Int32': 'integer', 'Edm.Int64': 'bigint', 'Edm.Double': 'double precision', 'Edm.Boolean': 'boolean', 'Edm.DateTime': 'timestamp', 'Edm.Geography': 'geography(Geometry,4326)' }[f.type] || 'text');
+    const lit = (v, f) => {
+      if (v === null || v === undefined) return 'NULL';
+      switch (f.type) {
+        case 'Edm.Int32': case 'Edm.Int64': case 'Edm.Double': return String(v);
+        case 'Edm.Boolean': return v ? 'TRUE' : 'FALSE';
+        case 'Edm.DateTime': return pgStr(String(v).replace(/Z$/, ''));
+        case 'Edm.Geography': return `ST_GeogFromText(${pgStr('SRID=4326;' + String(v).replace(/^\s*SRID=\d+;\s*/i, ''))})`;
+        default: return pgStr(v);
+      }
+    };
+    const out = [];
+    out.push(`-- Bing Maps Spatial Data Services export: ${ds.dataSource}.${ds.entity}`);
+    out.push(`-- Records: ${ds.rows.length}. Generated ${new Date().toISOString()}.`);
+    out.push(`-- Azure Database for PostgreSQL: allow-list POSTGIS in the server parameter azure.extensions first.`);
+    out.push(`-- Run with psql -f, or paste into pgAdmin / Azure Data Studio.`, '', 'BEGIN;', 'CREATE EXTENSION IF NOT EXISTS postgis;', '');
+    out.push(`-- DROP TABLE IF EXISTS ${T};`, `CREATE TABLE ${T} (`);
+    const defs = ds.fields.map(f => `  ${qp(f.name)} ${typ(f)}${f.key ? ' NOT NULL PRIMARY KEY' : ''}`);
+    if (locCol) defs.push(`  ${qp(locCol)} geography(Point,4326)`);
+    out.push(defs.join(',\n'), ');', '');
+    for (let k = 0; k < ds.rows.length; k += 1000) {
+      out.push(`INSERT INTO ${T} (${ds.fields.map(f => qp(f.name)).join(', ')}) VALUES`);
+      out.push(ds.rows.slice(k, k + 1000).map(r => '(' + ds.fields.map(f => lit(r[f.name], f)).join(', ') + ')').join(',\n') + ';');
+    }
+    out.push('');
+    if (locCol) {
+      out.push(`UPDATE ${T} SET ${qp(locCol)} = ST_SetSRID(ST_MakePoint(${qp(lon.name)}, ${qp(lat.name)}), 4326)::geography WHERE ${qp(lat.name)} IS NOT NULL AND ${qp(lon.name)} IS NOT NULL;`);
+    }
+    for (const c of [locCol, ...geos.map(g => g.name)].filter(Boolean))
+      out.push(`CREATE INDEX ${qp(('ix_' + table + '_' + c).slice(0, 63))} ON ${T} USING GIST (${qp(c)});`);
+    out.push('', 'COMMIT;');
+    return out.join('\n') + '\n';
+  }
+
+
+  /* ---- GeoJSON input ---- */
+  function geoToWkt(g) {
+    if (!g || !g.type) return null;
+    const T = g.type.toUpperCase();
+    if (T === 'GEOMETRYCOLLECTION') return g.geometries && g.geometries.length ? 'GEOMETRYCOLLECTION (' + g.geometries.map(geoToWkt).filter(Boolean).join(', ') + ')' : 'GEOMETRYCOLLECTION EMPTY';
+    const cs = g.coordinates;
+    if (!cs || !cs.length) return T + ' EMPTY';
+    const c = p => p[0] + ' ' + p[1];
+    const line = a => '(' + a.map(c).join(', ') + ')';
+    const poly = r => '(' + r.map(line).join(', ') + ')';
+    switch (g.type) {
+      case 'Point': return `POINT (${c(cs)})`;
+      case 'MultiPoint': return 'MULTIPOINT (' + cs.map(p => '(' + c(p) + ')').join(', ') + ')';
+      case 'LineString': return 'LINESTRING ' + line(cs);
+      case 'MultiLineString': return 'MULTILINESTRING (' + cs.map(line).join(', ') + ')';
+      case 'Polygon': return 'POLYGON ' + poly(cs);
+      case 'MultiPolygon': return 'MULTIPOLYGON (' + cs.map(poly).join(', ') + ')';
+      default: throw new Error('Unsupported GeoJSON geometry type: ' + g.type);
+    }
+  }
+  /* Property types come from the JSON values themselves, so "02134" stays text. */
+  function jsonType(values) {
+    let seen = 0, num = 0, int = 0, bool = 0;
+    for (const v of values) {
+      if (v === null || v === undefined) continue; seen++;
+      if (typeof v === 'number') { num++; if (Number.isSafeInteger(v)) int++; }
+      else if (typeof v === 'boolean') bool++;
+    }
+    if (!seen) return 'Edm.String';
+    if (num === seen) return int === seen ? 'Edm.Int64' : 'Edm.Double';
+    if (bool === seen) return 'Edm.Boolean';
+    return 'Edm.String';
+  }
+  function parseGeoJSON(text) {
+    let j;
+    try { j = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { throw new Error('The file is not valid JSON: ' + e.message); }
+    let feats;
+    if (j && j.type === 'FeatureCollection') feats = j.features || [];
+    else if (j && j.type === 'Feature') feats = [j];
+    else if (j && (j.coordinates || j.geometries)) feats = [{ type: 'Feature', geometry: j, properties: {} }];
+    else if (Array.isArray(j) && j.every(f => f && f.type === 'Feature')) feats = j;
+    else throw new Error('No GeoJSON FeatureCollection, Feature or geometry found in the file.');
+    const propNames = [], seenP = new Set();
+    for (const f of feats) for (const k in (f.properties || {})) if (!seenP.has(k)) { seenP.add(k); propNames.push(k); }
+    const lower = new Set(propNames.map(n => n.toLowerCase()));
+    const uniq = base => { let n = base, k = 2; while (lower.has(n.toLowerCase())) n = base + k++; lower.add(n.toLowerCase()); return n; };
+    const fields = [], records = feats.map(() => ({}));
+    const idProp = propNames.find(n => /^entityid$/i.test(n));
+    let keyName = idProp;
+    if (!idProp) { keyName = uniq('EntityID'); fields.push({ name: keyName, type: 'Edm.String', key: true }); feats.forEach((f, i) => { records[i][keyName] = f.id !== undefined && f.id !== null ? String(f.id) : String(i + 1); }); }
+    for (const n of propNames) {
+      const vals = feats.map(f => (f.properties || {})[n]);
+      fields.push({ name: n, type: n === idProp ? 'Edm.String' : jsonType(vals), key: n === idProp });
+      vals.forEach((v, i) => { records[i][n] = v; });
+    }
+    const geoms = feats.map(f => f.geometry || null);
+    const allPoints = geoms.every(g => !g || (g.type === 'Point' && g.coordinates && g.coordinates.length >= 2));
+    let shapeInfo;
+    if (allPoints) {
+      const la = uniq('Latitude'), lo = uniq('Longitude');
+      fields.push({ name: la, type: 'Edm.Double' }, { name: lo, type: 'Edm.Double' });
+      geoms.forEach((g, i) => { records[i][la] = g ? g.coordinates[1] : null; records[i][lo] = g ? g.coordinates[0] : null; });
+      shapeInfo = `point geometries stored as ${la}/${lo}`;
+    } else {
+      const gn = uniq('Geometry');
+      fields.push({ name: gn, type: 'Edm.Geography' });
+      geoms.forEach((g, i) => { records[i][gn] = geoToWkt(g); });
+      shapeInfo = `geometries stored as WKT in ${gn}`;
+    }
+    return { name: typeof j.name === 'string' ? j.name : '', fields, records, count: feats.length, shapeInfo };
+  }
+
+  const FORMATS = {
+    geojson: { ext: 'geojson', mime: 'application/geo+json', fn: toGeoJSON },
+    csv: { ext: 'csv', mime: 'text/csv', fn: toCSV },
+    azuresql: { ext: 'sql', mime: 'application/sql', fn: toAzureSql },
+    cosmos: { ext: 'json', mime: 'application/json', fn: toCosmos },
+    postgres: { ext: 'sql', mime: 'application/sql', fn: toPostgres }
+  };
+  function convert(ds, fmt, opt = {}, warn) {
+    const F = FORMATS[fmt]; const fn = F.fn;
+    const text = fmt === 'azuresql' || fmt === 'postgres' ? fn(ds, opt) : fn(ds, warn);
+    const clean = s => String(s || '').replace(/[\\/:*?"<>|]/g, '_').trim();
+    return { text, mime: F.mime, name: `${clean(ds.dataSource) || 'DataSource'}.${clean(ds.entity) || 'Entity'}.${F.ext}` };
+  }
+
+  return { cleanHeader, parseDelimited, parseSdsDelimited, parseSdsXml, parseGeoJSON, geoToWkt, normValue, inferType, buildDataset, wktToGeo, convert, normType };
+})();
+/*CORE-END*/
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const BASE = 'https://spatial.virtualearth.net/REST/v1/data';
+const NS_BSI = 'http://schemas.microsoft.com/bing/spatial/2010/11/odata';
+const NS_APP = 'http://www.w3.org/2007/app';
+const NS_M = 'http://schemas.microsoft.com/ado/2007/08/dataservices/metadata';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const enc = encodeURIComponent;
+const fmtN = n => Number(n).toLocaleString();
+
+const data = { bing: null, file: null };
+let sources = [], selected = null, meta = null, ctl = null, tab = 'file', transport = 'auto', busy = false;
+
+/* ---------- logging & status ---------- */
+let unseen = { warn: 0, err: 0 };
+const logOpen = () => !$('logWrap').hidden;
+function log(msg, level = '') {
+  const d = document.createElement('div'); if (level) d.className = level;
+  d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  $('log').append(d); $('log').scrollTop = $('log').scrollHeight;
+  $('actLast').textContent = msg; $('actLast').className = level;
+  if (level === 'err' && !logOpen()) setLog(true);
+  else if (!logOpen() && level === 'warn') { unseen.warn++; showBadge(); }
+}
+function showBadge() {
+  const n = unseen.warn + unseen.err, b = $('actBadge');
+  b.hidden = !n; b.textContent = n; b.className = 'badge' + (unseen.err ? '' : ' warn');
+  b.title = `${unseen.err} error(s), ${unseen.warn} warning(s) since you last opened the log`;
+}
+function setLog(open) {
+  $('logWrap').hidden = !open; $('actToggle').setAttribute('aria-expanded', open);
+  if (open) { unseen = { warn: 0, err: 0 }; showBadge(); $('log').scrollTop = $('log').scrollHeight; }
+}
+function status(text, pct) { $('stats').textContent = text; $('activity').classList.toggle('busy', busy); if (pct !== undefined) $('barFill').style.width = Math.max(0, Math.min(100, pct)) + '%'; }
+const key = () => $('key').value.trim();
+
+/* ---------- transport: fetch, with JSONP fallback when CORS blocks ---------- */
+class HttpError extends Error { constructor(st, body) { super(`HTTP ${st}${body ? ': ' + body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200) : ''}`); this.status = st; } }
+class CorsError extends Error { constructor(u) { super('The browser blocked the request (network or CORS).'); this.cors = true; } }
+const sleep = (ms, sig) => new Promise((res, rej) => { const t = setTimeout(res, ms); sig?.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('Aborted', 'AbortError')); }, { once: true }); });
+
+async function getText(url, sig) {
+  let r;
+  try { r = await fetch(url, { signal: sig }); }
+  catch (e) { if (e.name === 'AbortError') throw e; throw new CorsError(url); }
+  const body = await r.text();
+  if (!r.ok) throw new HttpError(r.status, body);
+  return body;
+}
+/* XML / ATOM requests (data source list, versions, $metadata, ATOM query pages) use XMLHttpRequest. */
+function xhrGet(url, sig) {
+  return new Promise((res, rej) => {
+    if (sig?.aborted) { rej(new DOMException('Aborted', 'AbortError')); return; }
+    const x = new XMLHttpRequest();
+    const onAbort = () => x.abort();
+    const done = () => sig?.removeEventListener('abort', onAbort);
+    x.open('GET', url, true);
+    x.responseType = 'text';
+    x.timeout = 120000;
+    x.setRequestHeader('Accept', 'application/atom+xml, application/xml, text/xml, */*');
+    x.onload = () => {
+      done();
+      if (x.status >= 200 && x.status < 300) res(x.responseText);
+      else if (x.status === 0) rej(new CorsError(url));
+      else rej(new HttpError(x.status, x.responseText));
+    };
+    x.onerror = () => { done(); rej(new CorsError(url)); };
+    x.ontimeout = () => { done(); rej(new Error('The request timed out')); };
+    x.onabort = () => { done(); rej(new DOMException('Aborted', 'AbortError')); };
+    sig?.addEventListener('abort', onAbort, { once: true });
+    x.send();
+  });
+}
+async function getXml(url, sig) {
+  const text = await xhrGet(url, sig);
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('The service returned XML that could not be parsed.');
+  return doc;
+}
+let jp = 0;
+function jsonp(url, sig) {
+  return new Promise((res, rej) => {
+    const cb = '__sdsCb' + (++jp); const s = document.createElement('script');
+    const done = () => { clearTimeout(t); window[cb] = () => {}; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('JSONP request timed out')); }, 90000);
+    window[cb] = d => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('JSONP request failed (bad key, throttling or network)')); };
+    sig?.addEventListener('abort', () => { done(); rej(new DOMException('Aborted', 'AbortError')); }, { once: true });
+    s.src = url + '&jsonp=' + cb; document.head.append(s);
+  });
+}
+async function getJson(url, sig) {
+  if (transport !== 'jsonp') {
+    try { const j = JSON.parse(await getText(url, sig)); transport = 'fetch'; return j; }
+    catch (e) {
+      if (!e.cors || transport === 'fetch') throw e;
+      transport = 'jsonp'; log('Direct requests are blocked by the browser; switching to JSONP for JSON queries.', 'warn');
+    }
+  }
+  return jsonp(url, sig);
+}
+async function withRetry(fn, sig, tries = 6) {
+  for (let k = 0; ; k++) {
+    try { return await fn(); }
+    catch (e) {
+      if (e.name === 'AbortError') throw e;
+      if (e.status && [400, 401, 403, 404].includes(e.status)) throw e;
+      if (k >= tries - 1) throw e;
+      const wait = Math.min(30000, 600 * 2 ** k) + Math.random() * 400;
+      if (k >= 1) log(`Retrying after ${e.message} (attempt ${k + 2} of ${tries})`, 'warn');
+      await sleep(wait, sig);
+    }
+  }
+}
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
+}
+
+/* ---------- step 1/2: list data sources ---------- */
+const battr = (el, n) => el.getAttributeNS(NS_BSI, n) || el.getAttribute('bsi:' + n) || '';
+const kid = (el, n) => [...el.children].find(c => c.localName === n);
+function parseWorkspaces(doc) {
+  const out = [];
+  for (const ws of doc.getElementsByTagNameNS('*', 'workspace')) {
+    const title = kid(ws, 'title')?.textContent.trim() || '';
+    const base = { staging: battr(ws, 'isStagingDataSource') === 'true', active: battr(ws, 'isActive'), isPublic: battr(ws, 'isPublic'),
+      updated: battr(ws, 'updated') || battr(ws, 'uploaded'), jobId: kid(ws, 'jobId')?.textContent.trim() || '' };
+    for (const col of ws.getElementsByTagNameNS('*', 'collection')) {
+      const href = col.getAttributeNS(NS_APP, 'href') || col.getAttribute('app:href') || col.getAttribute('href') || '';
+      const m = /\/REST\/v1\/data\/([^/]+)\/([^/]+)\/([^/?]+)/i.exec(href);
+      out.push({ ...base, ds: title || (m ? decodeURIComponent(m[2]) : ''), entity: kid(col, 'title')?.textContent.trim() || (m ? decodeURIComponent(m[3]) : ''), accessId: m ? m[1] : '', href });
+    }
+  }
+  return out;
+}
+function parseJsonList(j) {
+  const list = j?.d?.DataSources || [];
+  return list.flatMap(ds => {
+    const m = /REST\/v1\/data\/([0-9a-z]{16,})\//i.exec(JSON.stringify(ds));
+    return (ds.EntitySets || []).map(e => ({ ds: ds.Name, entity: typeof e === 'string' ? e : e.Name, accessId: m ? m[1] : '', staging: false, active: 'true', isPublic: String(ds.IsPublic), updated: ds.Updated || '', jobId: '' }));
+  });
+}
+async function loadSources() {
+  if (!key()) { log('Enter a Bing Maps key first.', 'err'); $('key').focus(); return; }
+  $('loadBtn').disabled = true; status('Loading data sources…', 5); log('Requesting the data source list (ATOM).');
+  try {
+    let list;
+    try { list = parseWorkspaces(await getXml(`${BASE}?key=${enc(key())}`)); }
+    catch (e) {
+      if (!e.cors) throw e;
+      log('The ATOM list was blocked by the browser; trying the JSON list via JSONP.', 'warn');
+      list = parseJsonList(await getJson(`${BASE}?$format=json&key=${enc(key())}`));
+    }
+    log(`Found ${list.length} entity set(s). Checking version and staging details…`);
+    const groups = new Map();
+    for (const s of list) { const k = s.accessId + '|' + s.ds; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+    const result = []; let done = 0;
+    await pool([...groups.values()], 6, async g => {
+      const s0 = g[0];
+      if (s0.accessId) {
+        try {
+          const v = parseWorkspaces(await withRetry(() => getXml(`${BASE}/${s0.accessId}/${enc(s0.ds)}?showAllVersions=true&key=${enc(key())}`), null, 3))
+            .filter(x => x.staging || x.active !== 'false').map(x => ({ ...x, accessId: x.accessId || s0.accessId }));
+          if (v.length) { result.push(...v); return; }
+        } catch (e) { if (!e.cors) log(`Couldn't load version details for ${s0.ds}: ${e.message}`, 'warn'); }
+        finally { done++; status(`Checked ${done} of ${groups.size} data sources…`, 5 + 90 * done / groups.size); }
+      }
+      result.push(...g);
+    });
+    const seen = new Set();
+    sources = result.filter(s => { const k = [s.accessId, s.ds, s.entity, s.staging].join('|'); if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => a.ds.localeCompare(b.ds) || a.entity.localeCompare(b.entity) || a.staging - b.staging);
+    renderSources();
+    status(`Loaded ${sources.length} data source version(s).`, 0);
+    log(`Data source list ready: ${sources.length} row(s).`, 'ok');
+  } catch (e) {
+    status('Could not load data sources.', 0);
+    log(`Could not load data sources: ${e.message}`, 'err');
+    if (e.status === 401) log('The key was rejected. Check that it belongs to the account that owns the data sources.', 'err');
+    if (e.cors) log('Your browser blocked the request. You can still enter a data source manually below the table.', 'err');
+  } finally { $('loadBtn').disabled = false; }
+}
+function fmtDate(s) { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? s : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); }
+function renderSources() {
+  const q = $('filter').value.trim().toLowerCase(), stg = $('showStaging').checked;
+  const rows = sources.map((s, i) => [s, i]).filter(([s]) => (stg || !s.staging) && (!q || (s.ds + ' ' + s.entity).toLowerCase().includes(q)));
+  $('srcTable').tBodies[0].innerHTML = rows.length ? rows.map(([s, i]) => `
+    <tr data-i="${i}" class="${selected === s ? 'sel' : ''}" tabindex="0">
+      <td><input type="radio" name="src" aria-label="Select ${esc(s.ds)}" ${selected === s ? 'checked' : ''} ${s.accessId ? '' : 'disabled'}></td>
+      <td><b>${esc(s.ds)}</b></td><td>${esc(s.entity)}</td>
+      <td>${s.staging ? '<span class="tag stg">Staging</span>' : '<span class="tag pub">Published</span>'}</td>
+      <td>${esc(fmtDate(s.updated))}</td><td>${s.isPublic === 'true' ? 'Yes' : s.isPublic === 'false' ? 'No' : '—'}</td>
+      <td title="${esc(s.accessId)}">${s.accessId ? esc(s.accessId.slice(0, 10)) + '…' : '<span style="color:var(--warn)">unknown – enter manually</span>'}</td>
+    </tr>`).join('') : `<tr><td colspan="7" class="empty">${sources.length ? 'No data sources match the filter.' : 'No data sources found for this key.'}</td></tr>`;
+}
+
+/* ---------- step 3: metadata ---------- */
+function parseMetadata(doc, entity) {
+  const et = [...doc.getElementsByTagNameNS('*', 'EntityType')].find(e => e.getAttribute('Name') === entity) || doc.getElementsByTagNameNS('*', 'EntityType')[0];
+  if (!et) return null;
+  const keys = [...et.getElementsByTagNameNS('*', 'PropertyRef')].map(p => p.getAttribute('Name'));
+  const fields = [...et.getElementsByTagNameNS('*', 'Property')].map(p => ({
+    name: p.getAttribute('Name'), type: Core.normType(p.getAttribute('Type')), key: keys.includes(p.getAttribute('Name')),
+    nullable: p.getAttribute('Nullable') !== 'false', maxLength: +p.getAttribute('MaxLength') || undefined
+  }));
+  const ec = doc.getElementsByTagNameNS('*', 'EntityContainer')[0];
+  return { entityType: et.getAttribute('Name'), fields, jobId: ec?.getAttribute('JobID') || '' };
+}
+async function selectSource(s) {
+  if (busy) return;
+  selected = s; meta = null; data.bing = null; renderSources(); updateOut();
+  $('tbl').placeholder = s.entity;
+  $('details').innerHTML = '<p class="empty">Loading metadata…</p>';
+  log(`Selected ${s.ds} / ${s.entity}${s.staging ? ' (staging)' : ''}. Loading metadata.`);
+  let count = null, metaErr = '';
+  try {
+    const loadedMeta = parseMetadata(await withRetry(() => getXml(`${BASE}/${s.accessId}/${enc(s.ds)}/$metadata?key=${enc(key())}`), null, 3), s.entity);
+    if (selected !== s) return;
+    meta = loadedMeta;
+  }
+  catch (e) { metaErr = e.message; log(`Metadata unavailable (${e.message}). Column types will be detected from the data.`, 'warn'); }
+  try { count = (await withRetry(() => fetchPage(s, 0, 1), null, 3)).count; }
+  catch (e) { log(`Couldn't get the record count: ${e.message}`, 'warn'); }
+  if (selected !== s) return;
+  renderDetails(s, count, metaErr);
+  updateOut();
+}
+function renderDetails(s, count, metaErr) {
+  const q = `${BASE}/${s.accessId}/${s.ds}/${s.entity}`;
+  $('details').innerHTML = `
+    <dl class="kv">
+      <dt>Data source</dt><dd>${esc(s.ds)}</dd><dt>Entity type</dt><dd>${esc(s.entity)}</dd>
+      <dt>Version</dt><dd>${s.staging ? 'Staging (queries use isStaging=true)' : 'Published'}</dd>
+      <dt>Records</dt><dd>${count === null || !Number.isFinite(count) ? 'Unknown until download' : fmtN(count)}</dd>
+      <dt>Last updated</dt><dd>${esc(fmtDate(s.updated))}</dd>
+      <dt>Job ID</dt><dd>${esc(s.jobId || meta?.jobId || '—')}</dd>
+      <dt>Query URL</dt><dd><code>${esc(q)}</code></dd>
+    </dl>
+    ${meta ? `<div class="scroll tbl-wrap" style="max-height:260px"><table><thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Max length</th><th>Nullable</th></tr></thead><tbody>
+      ${meta.fields.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.type)}</td><td>${f.key ? 'Primary key' : ''}</td><td>${f.maxLength ?? ''}</td><td>${f.nullable ? 'Yes' : 'No'}</td></tr>`).join('')}
+    </tbody></table></div>` : `<p class="hint">Metadata couldn't be loaded${metaErr ? ' (' + esc(metaErr) + ')' : ''}. Column types will be detected from the downloaded values.</p>`}`;
+}
+
+/* ---------- step 4: download ---------- */
+function bbox() { const v = id => Number($(id).value); return { s: v('bS'), w: v('bW'), n: v('bN'), e: v('bE') }; }
+function queryUrl(s, skip, top, fmt) {
+  const b = bbox();
+  let u = `${BASE}/${s.accessId}/${enc(s.ds)}/${enc(s.entity)}?spatialFilter=bbox(${b.s},${b.w},${b.n},${b.e})&$format=${fmt}&$inlinecount=allpages&$top=${top}&$skip=${skip}&key=${enc(key())}`;
+  if (s.staging) u += '&isStaging=true';
+  return u;
+}
+const typeHints = {};
+function parseAtomFeed(doc) {
+  const c = doc.getElementsByTagNameNS('*', 'count')[0];
+  const rows = [...doc.getElementsByTagNameNS('*', 'entry')].map(en => {
+    const props = en.getElementsByTagNameNS('*', 'properties')[0]; const o = {};
+    if (props) for (const p of props.children) {
+      const t = p.getAttributeNS(NS_M, 'type') || p.getAttribute('m:type');
+      if (t) typeHints[p.localName] = t;
+      o[p.localName] = (p.getAttributeNS(NS_M, 'null') || p.getAttribute('m:null')) === 'true' ? null : p.textContent;
+    }
+    return o;
+  });
+  return { count: c ? Number(c.textContent) : NaN, rows };
+}
+async function fetchPage(s, skip, top, sig) {
+  const fmt = $('respFmt').value;
+  if (fmt === 'atom') return parseAtomFeed(await getXml(queryUrl(s, skip, top, 'atom'), sig));
+  const j = await getJson(queryUrl(s, skip, top, 'json'), sig);
+  if (!j || !j.d) throw new Error(j?.errorDetails?.join(' ') || 'Unexpected response from the Query API.');
+  const rows = (j.d.results || []).map(r => { const o = {}; for (const k in r) if (!k.startsWith('__')) o[k] = r[k]; return o; });
+  return { count: j.d.__count !== undefined ? Number(j.d.__count) : NaN, rows };
+}
+function clampInput(id, lo, hi, def) { const v = Math.round(Number($(id).value)); const r = Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; $(id).value = r; return r; }
+function fmtDur(sec) { sec = Math.max(1, Math.round(sec)); return sec < 60 ? sec + 's' : sec < 3600 ? Math.floor(sec / 60) + 'm ' + (sec % 60) + 's' : Math.floor(sec / 3600) + 'h ' + Math.floor(sec % 3600 / 60) + 'm'; }
+function elapsed(t0) { const s = Math.round((performance.now() - t0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+async function download() {
+  const s = selected; if (!s || busy) return;
+  busy = true; ctl = new AbortController(); const sig = ctl.signal;
+  data.bing = null; updateOut();
+  $('goBtn').disabled = true; $('cancelBtn').hidden = false; $('cancelBtn').disabled = false; $('loadBtn').disabled = true;
+  const top = clampInput('top', 1, 250, 250), par = clampInput('par', 1, 16, 6);
+  const t0 = performance.now(); let got = 0, reqDone = 0, reqTotal = 1, failed = [];
+  const tick = total => {
+    const rate = got / Math.max(1, (performance.now() - t0) / 1000);
+    const pct = Number.isFinite(total) && total ? Math.floor(100 * got / total) + '% · ' : '';
+    status(`Downloading… ${pct}${fmtN(got)}${Number.isFinite(total) ? ' of ' + fmtN(total) : ''} records · ${reqDone} of ${reqTotal} requests · ${Math.round(rate)} records/s · ${elapsed(t0)} elapsed${Number.isFinite(total) && rate > 0 && got < total ? ' · about ' + fmtDur((total - got) / rate) + ' left' : ''}${failed.length ? ` · ${failed.length} failed` : ''}`,
+      Number.isFinite(total) && total ? 100 * got / total : 50);
+  };
+  try {
+    log(`Starting download of ${s.ds}.${s.entity}: first request gets the total count.`);
+    status('Requesting first page…', 1);
+    const first = await withRetry(() => fetchPage(s, 0, top, sig), sig);
+    const total = first.count; got = first.rows.length; reqDone = 1;
+    const pages = [first.rows];
+    if (Number.isFinite(total)) {
+      const page = first.rows.length > 0 && first.rows.length < top && first.rows.length < total ? first.rows.length : top;
+      if (page < top) log(`The service returned ${page} records per page, so later requests use that page size.`, 'warn');
+      const skips = []; for (let k = first.rows.length; k < total; k += page) skips.push(k);
+      reqTotal = 1 + skips.length;
+      log(`${fmtN(total)} records in total. Fetching ${skips.length} more page(s) with ${par} parallel request(s).`);
+      tick(total);
+      const res = new Array(skips.length);
+      await pool(skips, par, async (sk, idx) => {
+        try { const r = await withRetry(() => fetchPage(s, sk, page, sig), sig); res[idx] = r.rows; got += r.rows.length; }
+        catch (e) { if (e.name === 'AbortError') throw e; failed.push({ sk, idx, e }); log(`Page at skip=${sk} failed: ${e.message}`, 'err'); }
+        reqDone++; tick(total);
+      });
+      if (failed.length) {
+        log(`Retrying ${failed.length} failed page(s) one at a time…`, 'warn');
+        const again = failed; failed = [];
+        for (const f of again) {
+          try { const r = await withRetry(() => fetchPage(s, f.sk, page, sig), sig); res[f.idx] = r.rows; got += r.rows.length; }
+          catch (e) { if (e.name === 'AbortError') throw e; failed.push(f); }
+          tick(total);
+        }
+      }
+      pages.push(...res.filter(Boolean));
+    } else {
+      log('The service did not return a total count; paging sequentially until the last page.', 'warn');
+      let skip = first.rows.length, last = first.rows.length;
+      while (last === top) {
+        const r = await withRetry(() => fetchPage(s, skip, top, sig), sig);
+        pages.push(r.rows); last = r.rows.length; skip += last; got += last; reqDone++; reqTotal = reqDone + (last === top ? 1 : 0); tick(NaN);
+      }
+    }
+    let records = pages.flat();
+    const keyName = meta?.fields.find(f => f.key)?.name || (records[0] && 'EntityID' in records[0] ? 'EntityID' : null);
+    if (keyName) { const seen = new Set(); const before = records.length; records = records.filter(r => { const k = r[keyName]; if (k == null) return true; if (seen.has(k)) return false; seen.add(k); return true; }); if (before !== records.length) log(`Removed ${before - records.length} duplicate record(s).`, 'warn'); }
+    const dataset = data.bing = Core.buildDataset({ dataSource: s.ds, entity: s.entity, fields: meta?.fields, records, typeHints });
+    if (Number.isFinite(total) && dataset.rows.length < total) log(`Downloaded ${fmtN(dataset.rows.length)} of ${fmtN(total)} records. ${failed.length ? failed.length + ' page(s) could not be downloaded.' : ''}`, 'warn');
+    log(`Download complete: ${fmtN(dataset.rows.length)} records in ${elapsed(t0)}.`, 'ok');
+    status(`Downloaded ${fmtN(dataset.rows.length)} records in ${elapsed(t0)}. Converting…`, 100);
+    save();
+  } catch (e) {
+    if (e.name === 'AbortError') { log('Download cancelled.', 'warn'); status('Cancelled.', 0); }
+    else { log(`Download failed: ${e.message}`, 'err'); status('Download failed. See the log for details.', 0); }
+  } finally {
+    busy = false; ctl = null; $('activity').classList.remove('busy'); $('cancelBtn').disabled = true; $('cancelBtn').hidden = true; $('loadBtn').disabled = false; updateOut();
+  }
+}
+
+/* ---------- conversion & saving ---------- */
+const HINTS = {
+  geojson: 'Uses the first Edm.Geography column as the geometry when present, otherwise a Point from Latitude/Longitude. Polygon rings follow RFC 7946.',
+  csv: 'Standard CSV with plain column names. Dates are ISO 8601 and shapes are WKT.',
+  azuresql: 'T-SQL script: CREATE TABLE, INSERT batches of 1,000 rows, a geography Location column from Latitude/Longitude, WKT shapes converted to geography with ring orientation fixed, and spatial indexes. Run in SSMS, Azure Data Studio or sqlcmd.',
+  cosmos: 'JSON array of documents with an id from the primary key and GeoJSON location/shape properties, ready for the Azure Cosmos DB Data Migration Tool, Data Factory, or a bulk-import script.',
+  postgres: 'PostGIS script: CREATE TABLE with geography columns, INSERT batches, a location point and GiST indexes. On Azure Database for PostgreSQL, allow-list POSTGIS in azure.extensions first.'
+};
+const fmtSel = () => document.querySelector('input[name=fmt]:checked').value;
+function save() {
+  const dataset = data[tab];
+  if (!dataset) return;
+  const fmt = fmtSel(); let warns = 0;
+  const warn = m => { if (++warns <= 5) log(`Shape skipped: ${m}`, 'warn'); };
+  const tbl = $('tbl').value.trim();
+  const out = Core.convert(dataset, fmt, { table: tbl || dataset.entity }, warn);
+  if (warns > 5) log(`${warns - 5} more shape warnings not shown.`, 'warn');
+  const blob = new Blob([out.text], { type: out.mime + ';charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = out.name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const kb = blob.size / 1024;
+  log(`Saved ${out.name} (${kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : Math.ceil(kb) + ' KB'}).`, 'ok');
+  status(`Saved ${out.name}: ${fmtN(dataset.rows.length)} records.`, 100);
+}
+
+/* ---------- convert an existing file ---------- */
+async function loadFile(file) {
+  if (!file) return;
+  log(`Reading ${file.name}…`);
+  try {
+    const text = await file.text();
+    const stem = file.name.replace(/\.[^.]+$/, ''); const parts = stem.split('.');
+    let p, dsName, ent;
+    if (/\.(geo)?json$/i.test(file.name) || /^\s*[\[{]/.test(text.replace(/^\uFEFF/, ''))) {
+      p = Core.parseGeoJSON(text);
+      dsName = parts.length > 1 ? parts[0] : stem; ent = parts.length > 1 ? parts[1] : (p.name || stem);
+      log(`GeoJSON: ${fmtN(p.count)} feature(s); ${p.shapeInfo}.`);
+    } else if (/^\s*(<\?xml|<)/.test(text)) {
+      p = Core.parseSdsXml(text); dsName = p.dataSource; ent = p.entity;
+    } else {
+      p = Core.parseSdsDelimited(text);
+      dsName = parts.length > 1 ? parts[0] : stem; ent = p.entity || (parts.length > 1 ? parts[1] : stem);
+      log(`Delimiter: ${p.delimiter === '\t' ? 'tab' : p.delimiter === '|' ? 'pipe' : 'comma'}${p.version ? `; removed the “Bing Spatial Data Services, ${p.version}” line` : ''}; cleaned ${p.fields.length} column header(s).`);
+    }
+    const dataset = data.file = Core.buildDataset({ dataSource: dsName, entity: ent, fields: p.fields, records: p.records });
+    $('fileName').textContent = file.name;
+    $('fileInfo').innerHTML = `<dl class="kv"><dt>Data source</dt><dd>${esc(dsName)}</dd><dt>Entity type</dt><dd>${esc(ent)}</dd>
+      <dt>Records</dt><dd>${fmtN(dataset.rows.length)}</dd>
+      <dt>Columns</dt><dd>${dataset.fields.map(f => esc(f.name) + ' <span style="color:var(--mute)">' + esc(f.type.replace('Edm.', '')) + (f.key ? ', key' : '') + '</span>').join(' · ')}</dd></dl>`;
+    log(`Loaded ${fmtN(dataset.rows.length)} records from ${file.name}.`, 'ok');
+    status(`Loaded ${fmtN(dataset.rows.length)} records from ${file.name}.`, 0);
+    updateOut();
+  } catch (e) { log(`Couldn't read ${file.name}: ${e.message}`, 'err'); }
+}
+
+/* ---------- wiring ---------- */
+/* The key is never stored. Remove any copy an earlier version of this page may have saved. */
+try { localStorage.removeItem('sdsExporterKey'); } catch {}
+$('showKey').onclick = () => { const t = $('key').classList.toggle('masked'); $('showKey').textContent = t ? 'Show' : 'Hide'; $('showKey').setAttribute('aria-pressed', !t); };
+addEventListener('pagehide', () => { $('key').value = ''; });
+$('loadBtn').onclick = loadSources;
+$('key').addEventListener('keydown', e => { if (e.key === 'Enter') loadSources(); });
+$('filter').oninput = renderSources; $('showStaging').onchange = renderSources;
+const pick = tr => { const s = sources[+tr.dataset.i]; if (s && s.accessId) selectSource(s); };
+$('srcTable').tBodies[0].addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (tr) pick(tr); });
+$('srcTable').tBodies[0].addEventListener('keydown', e => { const tr = e.target.closest('tr[data-i]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(tr); } });
+$('mUse').onclick = () => {
+  const s = { accessId: $('mAccess').value.trim(), ds: $('mDs').value.trim(), entity: $('mEnt').value.trim(), staging: $('mStg').checked, isPublic: '', updated: '', jobId: '' };
+  if (!key() || !s.accessId || !s.ds || !s.entity) { log('Enter your key, the access ID, data source name and entity type name.', 'err'); return; }
+  sources.unshift(s); selectSource(s);
+};
+$('goBtn').onclick = () => tab === 'bing' && !data.bing ? download() : save();
+$('cancelBtn').onclick = () => ctl?.abort();
+$('saveBtn').onclick = save;
+$('file').onchange = e => loadFile(e.target.files[0]);
+const showHint = () => { $('fmtHint').textContent = HINTS[fmtSel()]; };
+/* tabs + shared output panel */
+function updateOut() {
+  const d = data[tab];
+  $('outN').textContent = tab === 'bing' ? '4' : '2';
+  const src = $('outSrc');
+  if (d) { src.className = 'src ready'; src.textContent = `Ready: ${d.dataSource}.${d.entity} · ${fmtN(d.rows.length)} records · ${d.fields.length} columns`; }
+  else if (tab === 'bing' && selected) { src.className = 'src'; src.textContent = `${busy ? 'Downloading' : 'Selected'}: ${selected.ds}.${selected.entity}${selected.staging ? ' (staging)' : ''}${busy ? '… see progress below.' : '. Not downloaded yet.'}`; }
+  else { src.className = 'src'; src.textContent = tab === 'bing' ? 'Select a data source in step 2 first.' : 'Load a file in step 1 first.'; }
+  $('tbl').placeholder = d?.entity || (tab === 'bing' ? selected?.entity : '') || 'Entity type name';
+  if (tab === 'bing' && !d) { $('goBtn').textContent = 'Download and save'; $('goBtn').disabled = !selected || busy; }
+  else { $('goBtn').textContent = 'Save file'; $('goBtn').disabled = !d || busy; }
+  $('saveBtn').hidden = true;
+  if (tab === 'bing' && d) { $('saveBtn').hidden = false; $('saveBtn').disabled = busy; $('saveBtn').textContent = 'Download again'; }
+}
+$('saveBtn').onclick = () => { if (!busy) download(); };
+function setTab(t, focus) {
+  if (busy && t !== tab) { log('Finish or cancel the current download before switching.', 'warn'); return; }
+  if (t !== tab) status('Idle.', 0);
+  tab = t;
+  for (const [id, name] of [['file', 'file'], ['bing', 'bing']]) {
+    const on = name === t, b = $('tab-' + id);
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + id).hidden = !on;
+    if (on && focus) b.focus();
+  }
+  try { localStorage.setItem('sdsExporterTab', t); } catch {}
+  updateOut();
+}
+$('tab-file').onclick = () => setTab('file'); $('tab-bing').onclick = () => setTab('bing');
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); setTab(tab === 'file' ? 'bing' : 'file', true); }
+});
+const fmtChange = () => { showHint(); $('tblRow').hidden = !['azuresql', 'postgres'].includes(fmtSel()); };
+document.querySelectorAll('input[name=fmt]').forEach(r => r.onchange = fmtChange); fmtChange();
+const dz = $('drop');
+['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+$('actToggle').onclick = () => setLog(!logOpen());
+new ResizeObserver(() => { document.body.style.paddingBottom = $('activity').offsetHeight + 'px'; }).observe($('activity'));
+let startTab = 'file'; try { startTab = localStorage.getItem('sdsExporterTab') || 'file'; } catch {}
+setTab(startTab === 'bing' ? 'bing' : 'file');
+log('Ready. Load a file, or switch to “Download from Bing Maps” and enter your key.');
+}
+</script>
+</body>
+</html>
