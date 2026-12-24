@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Display a globe with a vector map - Azure Maps Web SDK Samples</title>
+
+    <meta charset="utf-8" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="This sample shows how to display the map as a globe and how to switch between the globe and the flat map using the globe control." />
+    <meta name="keywords" content="Microsoft maps, map, gis, API, SDK, globe, globe view, globe control, projection, 3D, vector map" />
+    <meta name="author" content="Microsoft Azure Maps" /><meta name="version" content="1.0" />
+    <meta name="screenshot" content="screenshot.jpg" />
+
+    <!-- Add references to the Azure Maps Map control JavaScript and CSS files. The globe projection requires version 4 of the Web SDK. -->
+    <link href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/4/atlas.min.css" rel="stylesheet" />
+    <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/4/atlas.min.js"></script>
+
+    <script>
+        var map;
+
+        function getMap() {
+            //Initialize a map instance.
+            map = new atlas.Map('myMap', {
+                center: [0, 0],
+                zoom: 2,
+                view: 'Auto',
+                language: 'Auto',
+
+                //Display the map as a globe.
+                projection: 'globe',
+
+                //Add authentication details for connecting to Azure Maps.
+                authOptions: {
+                    // Use SAS token for authentication 
+                    authType: 'sas',
+                    getToken: function (resolve, reject, map) {
+                        // URL to your authentication service that retrieves a SAS Token
+                        var tokenServiceUrl = 'https://samples.azuremaps.com/api/GetAzureMapsSasToken';
+
+                        fetch(tokenServiceUrl).then(r => r.text()).then(token => resolve(token));
+                    }
+
+                    //Alternatively, use an Azure Maps key. Get an Azure Maps key at https://azure.com/maps. NOTE: The primary key should be used as the key.
+                    //authType: 'subscriptionKey',
+                    //subscriptionKey: '[YOUR_AZURE_MAPS_KEY]'
+                }
+            });
+
+            //Wait until the map resources are ready.
+            map.events.add('ready', function () {
+                //Add the globe control, along with the other navigation controls, to the map.
+                map.controls.add([
+                    new atlas.control.GlobeControl(),
+                    new atlas.control.ZoomControl(),
+                    new atlas.control.PitchControl(),
+                    new atlas.control.CompassControl(),
+                    new atlas.control.StyleControl({
+                        mapStyles: 'all'
+                    }),
+                    new atlas.control.FullscreenControl()
+                ], {
+                    position: 'top-right'
+                });
+
+                map.controls.add(new atlas.control.ScaleControl(), {
+                    position: 'bottom-left'
+                });
+
+                //Add a marker that opens a popup when clicked.
+                var popup = new atlas.Popup({
+                    content: '<div style="padding:10px">Null Island</div>',
+                    position: [0, 0]
+                });
+
+                var marker = new atlas.HtmlMarker({
+                    position: [0, 0]
+                });
+                map.markers.add(marker);
+
+                map.events.add('click', marker, function () {
+                    popup.open(map);
+                });
+            });
+        }
+    </script>
+</head>
+<body onload="getMap()">
+    <div id="myMap" style="position:relative;width:100%;min-width:290px;height:600px;"></div>
+
+    <fieldset style="width:calc(100% - 30px);min-width:290px;margin-top:10px;">
+        <legend>Display a globe with a vector map</legend>
+        This sample shows the map as a globe by setting the <code>projection</code> style option to <code>"globe"</code>.
+        Use the globe button to switch between the globe and the flat map.
+    </fieldset>
+</body>
+</html>
