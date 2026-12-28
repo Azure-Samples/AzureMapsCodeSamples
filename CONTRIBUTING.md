@@ -81,7 +81,7 @@ Before you submit your Pull Request (PR) consider the following guidelines:
 * Add related keywords to the **keyword** meta tag. This is used for search and also a SEO optimization.
 * Create a screenshot of your sample that is 350px width and 225px tall and save it in your sample folder and the file name to the **screenshot** meta tag.
 * If you add a new category folder for samples, add it to CategoryFolders list with a short discription (will be dispayed on index.html) in the SampleListBuilder/SampleListHelper.cs file.
-* When you are done adding your sample, run the SampleBuilder to generate the site.
+* When you are done adding your sample, use the .NET 10 SDK to run the SampleBuilder and generate the site.
 * Be sure to remove your Azure Maps key before checking in.
 
 That's it! Thank you for your contribution!
