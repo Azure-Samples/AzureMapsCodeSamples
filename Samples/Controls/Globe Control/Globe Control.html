@@ -17,13 +17,16 @@
     <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/4/atlas.min.js"></script>
 
     <script>
-        var map;
+        var map, zoomedIn = true;
+
+        //The position of the marker.
+        var markerPosition = [-122.44, 47.55];
 
         function getMap() {
             //Initialize a map instance.
             map = new atlas.Map('myMap', {
-                center: [0, 0],
-                zoom: 2,
+                center: markerPosition,
+                zoom: 12,
                 view: 'Auto',
                 language: 'Auto',
 
@@ -70,11 +73,11 @@
                 //Add a marker that opens a popup when clicked.
                 var popup = new atlas.Popup({
                     content: '<div style="padding:10px">Null Island</div>',
-                    position: [0, 0]
+                    position: markerPosition
                 });
 
                 var marker = new atlas.HtmlMarker({
-                    position: [0, 0]
+                    position: markerPosition
                 });
                 map.markers.add(marker);
 
@@ -83,15 +86,32 @@
                 });
             });
         }
+
+        function toggleMarkerZoom() {
+            zoomedIn = !zoomedIn;
+
+            //Animate the camera to the marker, either close up or far enough away to see the whole globe.
+            map.setCamera({
+                center: zoomedIn ? markerPosition : [0, 0],
+                zoom: zoomedIn ? 12 : 1,
+                type: 'fly',
+                duration: 3000
+            });
+
+            document.getElementById('zoomBtn').value = zoomedIn ? 'Zoom out from marker' : 'Zoom in to marker';
+        }
     </script>
 </head>
 <body onload="getMap()">
     <div id="myMap" style="position:relative;width:100%;min-width:290px;height:600px;"></div>
 
+    <input type="button" id="zoomBtn" value="Zoom in to marker" onclick="toggleMarkerZoom()" style="position:absolute;top:10px;left:10px;" />
+
     <fieldset style="width:calc(100% - 30px);min-width:290px;margin-top:10px;">
         <legend>Display a globe with a vector map</legend>
         This sample shows the map as a globe by setting the <code>projection</code> style option to <code>"globe"</code>.
         Use the globe button to switch between the globe and the flat map.
+        Use the button in the top left corner to zoom in to the marker, and to zoom back out to see the whole globe.
     </fieldset>
 </body>
 </html>
