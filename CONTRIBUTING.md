@@ -80,7 +80,7 @@ Before you submit your Pull Request (PR) consider the following guidelines:
 * Add a short discription to the **description** meta tag. This is used to populate the description on the card and also a SEO optimization.
 * Add related keywords to the **keyword** meta tag. This is used for search and also a SEO optimization.
 * Create a screenshot of your sample that is 350px width and 225px tall and save it in your sample folder and the file name to the **screenshot** meta tag.
-* If you add a new category folder for samples, add a `category.json` file with the `title` and a short discription (will be dispayed on index.html).
+* If you add a new category folder for samples, add a `category.json` file with the `Title` and a short description (will be displayed on index.html). Look at the `category.json` file for other samples for proper formatting.
 * Be sure to remove your Azure Maps key before checking in.
 
 That's it! Thank you for your contribution!
