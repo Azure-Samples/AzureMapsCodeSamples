@@ -83,7 +83,7 @@ function openSampleFromUrl() {
     }
 }
 
-// handel opening sample model
+// Handle opening sample model
 $('#sampleModal').on('show.bs.modal', function (event) {
     var button = event.relatedTarget;
     if (button) {
@@ -96,13 +96,13 @@ $('#sampleModal').on('show.bs.modal', function (event) {
     }
 });
 
-// handel closing sample model
+// Handle closing sample model
 $('#sampleModal').on('hide.bs.modal', function () {
     $.QueryString.sample = '';
     history.replaceState({}, '', "?" + $.param($.QueryString));
 });
 
-// handel search input
+// Handle search input
 $('input[type=search]').on('input', function () {
     clearTimeout(this.delay);
     this.delay = setTimeout(function () {
@@ -124,7 +124,7 @@ $('input[type=search]').on('input', function () {
     }
 });
 
-// handel search button
+// Handle search button
 $('form').submit(function (event) {
     var search = $('input[type=search]').val().trim();
     if (search) {
